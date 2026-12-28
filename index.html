@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OSM Command — Multi-Rosa & AI</title>
   <style>
-    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --ok:#3fb950; --warn:#d29922; --danger:#f85149; --border:#30363d; }
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --ok:#3fb950; --danger:#f85149; --border:#30363d; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin:0; background:var(--bg); color:var(--text); padding:14px; padding-bottom:76px; }
     h1 { font-size:1.25rem; margin:0; }
-    .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
-    .tab { background:var(--card); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; -webkit-overflow-scrolling:touch; }
+    .tab { background:var(--card); border:1px solid var(--border); color:var(--text); padding:9px 12px; border-radius:10px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; }
     label { display:block; font-size:0.8rem; color:var(--muted); margin-top:8px; margin-bottom:4px; }
@@ -25,14 +25,17 @@
     table { width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:8px; }
     th, td { border-bottom:1px solid var(--border); padding:6px 4px; text-align:left; }
     .status { font-size:0.85rem; margin-top:8px; color:var(--muted); }
-    .chat-box { display:flex; flex-direction:column; gap:10px; margin-top:12px; max-height:58vh; overflow-y:auto; padding-right:2px; }
+    .chat-box { display:flex; flex-direction:column; gap:10px; margin-top:12px; max-height:58vh; overflow-y:auto; }
     .msg { border-radius:10px; padding:10px 12px; font-size:0.88rem; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
     .msg.user { background:#1f3a5f; border:1px solid #386fa4; align-self:flex-end; max-width:92%; }
     .msg.ai { background:#0d1117; border:1px solid var(--border); align-self:stretch; }
     .msg-meta { font-size:0.72rem; color:var(--muted); margin-bottom:4px; }
+    .boot-err { background:rgba(248,81,73,0.15); border:1px solid var(--danger); color:#ffdcd7; padding:10px; border-radius:10px; margin-bottom:10px; font-size:0.85rem; display:none; }
   </style>
 </head>
 <body>
+  <div id="bootErr" class="boot-err"></div>
+
   <div class="row" style="justify-content:space-between; margin-bottom:10px;">
     <h1>OSM Command</h1>
     <div style="flex:0 0 auto;">
@@ -40,13 +43,12 @@
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('rose', this)">Rose & Budget</button>
-    <button class="tab" onclick="showTab('vision', this)">Screenshot & Chat AI</button>
-    <button class="tab" onclick="showTab('settings', this)">API & Slot</button>
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="rose" onclick="showTab('rose', this)">Rose & Budget</button>
+    <button type="button" class="tab" data-tab="vision" onclick="showTab('vision', this)">Screenshot & Chat AI</button>
+    <button type="button" class="tab" data-tab="settings" onclick="showTab('settings', this)">API & Slot</button>
   </div>
 
-  <!-- TAB ROSE & BUDGET -->
   <section id="tab-rose">
     <div class="card">
       <div class="row">
@@ -69,7 +71,7 @@
           </select>
         </div>
         <div style="align-self:flex-end;">
-          <button onclick="importSquadFromScreenshots()" style="width:100%;">Estrai e salva rosa</button>
+          <button type="button" onclick="importSquadFromScreenshots()" style="width:100%;">Estrai e salva rosa</button>
         </div>
       </div>
       <div id="squadImportStatus" class="status"></div>
@@ -90,19 +92,18 @@
           <select id="pTag"><option value="CORE">CORE (definitivo)</option><option value="FLIP">FLIP (cassa)</option></select>
         </div>
       </div>
-      <button onclick="addPlayer()">Salva in rosa</button>
+      <button type="button" onclick="addPlayer()">Salva in rosa</button>
 
       <table>
         <thead><tr><th>Giocatore</th><th>Ruolo</th><th>OVR</th><th>Tag</th><th></th></tr></thead>
         <tbody id="squadBody"></tbody>
       </table>
       <div style="margin-top:8px; text-align:right;">
-        <button class="danger" onclick="clearSquad()" style="padding:6px 10px; font-size:0.8rem;">Svuota rosa</button>
+        <button type="button" class="danger" onclick="clearSquad()" style="padding:6px 10px; font-size:0.8rem;">Svuota rosa</button>
       </div>
     </div>
   </section>
 
-  <!-- TAB SCREENSHOT & CHAT AI -->
   <section id="tab-vision" style="display:none;">
     <div class="card">
       <label>Modalità analisi</label>
@@ -116,8 +117,8 @@
       <input type="file" id="shotInput" accept="image/*" multiple onchange="updateShotCount()">
       <div id="shotCount" class="status">Nessun file selezionato.</div>
       <div class="row">
-        <button onclick="analyzeScreenshot()">Analizza con Gemini</button>
-        <button class="secondary" onclick="clearChat()">Nuova chat</button>
+        <button type="button" onclick="analyzeScreenshot()">Analizza con Gemini</button>
+        <button type="button" class="secondary" onclick="clearChat()">Nuova chat</button>
       </div>
       <div id="aiStatus" class="status">Carica uno o più screenshot per avviare l'analisi, poi fai domande nella chat qui sotto.</div>
 
@@ -125,70 +126,111 @@
 
       <label>Fai una domanda tattica o di mercato</label>
       <textarea id="chatInput" rows="2" placeholder="Es. Se l'avversario gioca 4-3-3B, chi metto titolare e quali cambi faccio al 60'?"></textarea>
-      <button onclick="sendChatMessage()" style="width:100%;">Invia domanda</button>
+      <button type="button" onclick="sendChatMessage()" style="width:100%;">Invia domanda</button>
     </div>
   </section>
 
-  <!-- TAB SETTINGS -->
   <section id="tab-settings" style="display:none;">
     <div class="card">
       <label>Gemini API Key (salvata solo su questo dispositivo)</label>
       <input type="password" id="apiKey" placeholder="AQ. o AIza..." oninput="saveState()">
       <label>Modello Gemini principale</label>
       <input id="modelName" value="gemini-3.5-flash" oninput="saveState()">
-      <div class="status">In caso di traffico elevato, l'app prova in automatico anche <code>gemini-3.5-flash</code> e <code>gemini-flash-lite-latest</code>.</div>
+      <div class="status">In caso di traffico elevato, l'app prova in automatico anche gemini-3.5-flash e gemini-flash-lite-latest.</div>
       <div class="row">
-        <button class="secondary" onclick="createSlot()">+ Nuovo slot rosa</button>
-        <button class="secondary" onclick="exportJson()">Export JSON</button>
+        <button type="button" class="secondary" onclick="createSlot()">+ Nuovo slot rosa</button>
+        <button type="button" class="secondary" onclick="exportJson()">Export JSON</button>
       </div>
+      <button type="button" class="danger" onclick="resetStorage()">Reset dati locali (se buggato)</button>
       <label>Import JSON</label>
       <textarea id="importArea" rows="3" placeholder="Incolla backup JSON..."></textarea>
-      <button class="secondary" onclick="importJson()">Importa</button>
+      <button type="button" class="secondary" onclick="importJson()">Importa</button>
     </div>
   </section>
 
   <script>
     const STORAGE_KEY = "osm_command_v1";
     const FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-3.6-flash"];
+    const defaultSlot = (name) => ({ name, budgetTotal: 25000000, flipReservePct: 35, players: [], chatHistory: [] });
 
-    const defaultSlot = (name) => ({
-      name,
-      budgetTotal: 25000000,
-      flipReservePct: 35,
-      players: [],
-      chatHistory: []
-    });
-
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+    let state = {
       apiKey: "",
       modelName: "gemini-3.5-flash",
       activeSlot: 0,
       slots: [defaultSlot("Slot 1 — Lega Principale"), defaultSlot("Slot 2 — Seconda Rosa")]
     };
 
-    state.slots.forEach(s => { if (!Array.isArray(s.chatHistory)) s.chatHistory = []; });
-
-    function saveState() {
-      state.apiKey = document.getElementById("apiKey").value.trim();
-      state.modelName = document.getElementById("modelName").value.trim() || "gemini-3.5-flash";
-      const s = currentSlot();
-      s.budgetTotal = Number(document.getElementById("budgetTotal").value || 0);
-      s.flipReservePct = Number(document.getElementById("flipReservePct").value || 0);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderBudget();
+    function loadStateSafe() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.slots) && parsed.slots.length) {
+          state = { ...state, ...parsed };
+          state.activeSlot = Math.min(Math.max(Number(state.activeSlot || 0), 0), state.slots.length - 1);
+          state.slots = state.slots.map((s, i) => ({
+            ...defaultSlot(`Slot ${i + 1}`),
+            ...s,
+            players: Array.isArray(s.players) ? s.players : [],
+            chatHistory: Array.isArray(s.chatHistory) ? s.chatHistory.map(m => ({ role: m.role, text: m.text || "", model: m.model })) : []
+          }));
+        }
+      } catch (e) {
+        showBootError("Dati locali corrotti: puoi usare 'Reset dati locali' in API & Slot.");
+      }
     }
 
-    function currentSlot() { return state.slots[state.activeSlot]; }
+    function showBootError(msg) {
+      const el = document.getElementById("bootErr");
+      if (!el) return;
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function saveState() {
+      try {
+        const apiEl = document.getElementById("apiKey");
+        const modelEl = document.getElementById("modelName");
+        const budEl = document.getElementById("budgetTotal");
+        const flipEl = document.getElementById("flipReservePct");
+        if (apiEl) state.apiKey = apiEl.value.trim();
+        if (modelEl) state.modelName = modelEl.value.trim() || "gemini-3.5-flash";
+        const s = currentSlot();
+        if (budEl) s.budgetTotal = Number(budEl.value || 0);
+        if (flipEl) s.flipReservePct = Number(flipEl.value || 0);
+        const slim = {
+          ...state,
+          slots: state.slots.map(sl => ({
+            ...sl,
+            chatHistory: (sl.chatHistory || []).slice(-16).map(m => ({ role: m.role, text: m.text || "", model: m.model }))
+          }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+        renderBudget();
+      } catch (e) {
+        showBootError("Spazio locale pieno o bloccato: usa 'Reset dati locali' in API & Slot.");
+      }
+    }
+
+    function resetStorage() {
+      if (!confirm("Cancellare rose, chat e API key salvate su questo iPhone?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function currentSlot() { return state.slots[state.activeSlot] || state.slots[0]; }
 
     function showTab(id, btn) {
-      ["rose","vision","settings"].forEach(t => document.getElementById("tab-"+t).style.display = t===id ? "block" : "none");
-      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+      ["rose","vision","settings"].forEach(t => {
+        const sec = document.getElementById("tab-" + t);
+        if (sec) sec.style.display = (t === id) ? "block" : "none";
+      });
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === id || b === btn));
     }
 
     function renderAll() {
       const sel = document.getElementById("slotSelect");
-      sel.innerHTML = state.slots.map((s,i) => `<option value="${i}" ${i===state.activeSlot?"selected":""}>${s.name}</option>`).join("");
+      sel.innerHTML = state.slots.map((s,i) => `<option value="${i}" ${i===state.activeSlot?"selected":""}>${escapeHtml(s.name)}</option>`).join("");
       const s = currentSlot();
       document.getElementById("budgetTotal").value = s.budgetTotal;
       document.getElementById("flipReservePct").value = s.flipReservePct;
@@ -199,7 +241,7 @@
       renderChat();
     }
 
-    function switchSlot() { state.activeSlot = Number(document.getElementById("slotSelect").value); saveState(); renderAll(); }
+    function switchSlot() { state.activeSlot = Number(document.getElementById("slotSelect").value) || 0; saveState(); renderAll(); }
     function createSlot() {
       const name = prompt("Nome nuovo slot rosa:", `Slot ${state.slots.length + 1}`);
       if (!name) return;
@@ -239,36 +281,20 @@
       saveState(); renderSquad();
     }
 
-    function removePlayer(idx) {
-      currentSlot().players.splice(idx, 1);
-      saveState(); renderSquad();
-    }
-
-    function clearSquad() {
-      if (!confirm("Vuoi davvero svuotare tutta la rosa di questo slot?")) return;
-      currentSlot().players = [];
-      saveState(); renderSquad();
-    }
-
-    function toggleTag(idx) {
-      const p = currentSlot().players[idx];
-      p.tag = p.tag === "CORE" ? "FLIP" : "CORE";
-      saveState(); renderSquad();
-    }
+    function removePlayer(idx) { currentSlot().players.splice(idx, 1); saveState(); renderSquad(); }
+    function clearSquad() { if (!confirm("Vuoi davvero svuotare tutta la rosa di questo slot?")) return; currentSlot().players = []; saveState(); renderSquad(); }
+    function toggleTag(idx) { const p = currentSlot().players[idx]; p.tag = p.tag === "CORE" ? "FLIP" : "CORE"; saveState(); renderSquad(); }
 
     function renderSquad() {
       const body = document.getElementById("squadBody");
       const roleOrder = { POR: 1, DIF: 2, CEN: 3, ATT: 4 };
       const list = currentSlot().players.map((p, i) => ({ ...p, _idx: i }));
       list.sort((a, b) => (roleOrder[a.role] || 9) - (roleOrder[b.role] || 9) || b.ovr - a.ovr);
-
       body.innerHTML = list.map(p => `
         <tr>
-          <td>${p.name}</td>
-          <td>${p.role}</td>
-          <td>${p.ovr}</td>
-          <td><button class="secondary" style="margin:0;padding:3px 6px;font-size:0.75rem;" onclick="toggleTag(${p._idx})">${p.tag}</button></td>
-          <td><button class="secondary" style="margin:0;padding:4px 8px;" onclick="removePlayer(${p._idx})">X</button></td>
+          <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.role)}</td><td>${Number(p.ovr)}</td>
+          <td><button type="button" class="secondary" style="margin:0;padding:3px 6px;font-size:0.75rem;" onclick="toggleTag(${p._idx})">${escapeHtml(p.tag)}</button></td>
+          <td><button type="button" class="secondary" style="margin:0;padding:4px 8px;" onclick="removePlayer(${p._idx})">X</button></td>
         </tr>`).join("");
     }
 
@@ -281,27 +307,19 @@
       }
       box.innerHTML = s.chatHistory.map(m => `
         <div class="msg ${m.role === "user" ? "user" : "ai"}">
-          <div class="msg-meta">${m.role === "user" ? "Tu" : `Coach AI${m.model ? " · " + m.model : ""}`}</div>
+          <div class="msg-meta">${m.role === "user" ? "Tu" : `Coach AI${m.model ? " · " + escapeHtml(m.model) : ""}`}</div>
           ${escapeHtml(m.text)}
         </div>`).join("");
       box.scrollTop = box.scrollHeight;
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[c]));
-    }
-
-    function clearChat() {
-      currentSlot().chatHistory = [];
-      saveState();
-      renderChat();
-      document.getElementById("aiStatus").textContent = "Chat azzerata.";
-    }
+    function escapeHtml(str) { return String(str || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+    function clearChat() { currentSlot().chatHistory = []; saveState(); renderChat(); document.getElementById("aiStatus").textContent = "Chat azzerata."; }
 
     function fileToBase64(file) {
       return new Promise((res, rej) => {
         const r = new FileReader();
-        r.onload = () => res(r.result.split(",")[1]);
+        r.onload = () => res(String(r.result || "").split(",")[1] || "");
         r.onerror = rej;
         r.readAsDataURL(file);
       });
@@ -314,37 +332,22 @@
         if (statusEl) statusEl.textContent = `Analisi in corso con ${m}...`;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
         const generationConfig = { maxOutputTokens: 4096, ...(extraConfig.generationConfig || {}) };
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents, generationConfig })
-        });
+        const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents, generationConfig }) });
         const data = await resp.json();
         const candidate = data?.candidates?.[0];
-        const parts = candidate?.content?.parts || [];
-        const text = parts.map(p => p.text || "").join("").trim();
-        if (text) {
-          const truncated = candidate?.finishReason === "MAX_TOKENS";
-          return { text, modelUsed: m, truncated };
-        }
+        const text = (candidate?.content?.parts || []).map(p => p.text || "").join("").trim();
+        if (text) return { text, modelUsed: m, truncated: candidate?.finishReason === "MAX_TOKENS" };
         lastError = data?.error?.message || `HTTP ${resp.status}`;
-        if (![429, 500, 503].includes(resp.status) && !/overload|traffic|quota|unavailable/i.test(lastError)) {
-          throw new Error(lastError);
-        }
+        if (![429, 500, 503].includes(resp.status) && !/overload|traffic|quota|unavailable/i.test(lastError)) throw new Error(lastError);
       }
       throw new Error("Tutti i modelli sono temporaneamente occupati. Ultimo errore: " + lastError);
     }
 
     function buildContentsFromHistory(slot, newParts) {
-      const contents = [];
-      const recent = slot.chatHistory.slice(-8);
-      for (const m of recent) {
-        const parts = [{ text: m.text }];
-        if (Array.isArray(m.images) && m.images.length) {
-          m.images.forEach(img => parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } }));
-        }
-        contents.push({ role: m.role === "user" ? "user" : "model", parts });
-      }
+      const contents = (slot.chatHistory || []).slice(-8).map(m => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: m.text || "" }]
+      }));
       contents.push({ role: "user", parts: newParts });
       return contents;
     }
@@ -354,48 +357,17 @@
       const files = Array.from(document.getElementById("squadShotsInput").files || []);
       const status = document.getElementById("squadImportStatus");
       const mode = document.getElementById("squadImportMode").value;
-
       if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
       if (!files.length) return alert("Seleziona almeno uno screenshot della tua rosa.");
-
       try {
-        const parts = [{
-          text: `Estrai TUTTI i giocatori visibili in questi screenshot di Online Soccer Manager (OSM).
-Rispondi SOLO con un array JSON valido (nessun testo prima o dopo, niente markdown).
-Formato di ogni oggetto:
-{"name": "Nome Cognome", "role": "POR|DIF|CEN|ATT", "ovr": 85, "cost": 8000000, "tag": "CORE"}
-Regole:
-- Converti i ruoli inglesi/abbreviati in: POR (GK), DIF (DEF/CB/LB/RB), CEN (MID/CM/CDM/CAM/LM/RM), ATT (FWD/ST/LW/RW).
-- Se non leggi il valore economico, metti 0 in "cost".
-- Evita duplicati tra i vari screenshot.
-- "ovr" deve essere il valore principale/media del giocatore (numero intero).`
-        }];
-
-        for (const f of files) {
-          const b64 = await fileToBase64(f);
-          parts.push({ inline_data: { mime_type: f.type || "image/png", data: b64 } });
-        }
-
-        const { text: rawText, modelUsed } = await callGeminiWithFallback(
-          key,
-          state.modelName,
-          [{ role: "user", parts }],
-          { generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096 } },
-          status
-        );
-
+        const parts = [{ text: `Estrai TUTTI i giocatori visibili in questi screenshot di OSM. Rispondi SOLO con JSON array: [{"name":"","role":"POR|DIF|CEN|ATT","ovr":85,"cost":0,"tag":"CORE"}].` }];
+        for (const f of files) parts.push({ inline_data: { mime_type: f.type || "image/png", data: await fileToBase64(f) } });
+        const { text: rawText, modelUsed } = await callGeminiWithFallback(key, state.modelName, [{ role: "user", parts }], { generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096 } }, status);
         const extracted = JSON.parse(rawText.replace(/```json|```/g, "").trim());
-        if (!Array.isArray(extracted)) throw new Error("Il formato restituito non è un elenco JSON.");
-
+        if (!Array.isArray(extracted)) throw new Error("Formato non valido.");
         const s = currentSlot();
         if (mode === "replace") {
-          s.players = extracted.map(p => ({
-            name: String(p.name || "").trim(),
-            role: ["POR","DIF","CEN","ATT"].includes(p.role) ? p.role : "CEN",
-            ovr: Number(p.ovr || 75),
-            cost: Number(p.cost || 0),
-            tag: p.tag === "FLIP" ? "FLIP" : "CORE"
-          })).filter(p => p.name);
+          s.players = extracted.map(p => ({ name: String(p.name || "").trim(), role: ["POR","DIF","CEN","ATT"].includes(p.role) ? p.role : "CEN", ovr: Number(p.ovr || 75), cost: Number(p.cost || 0), tag: p.tag === "FLIP" ? "FLIP" : "CORE" })).filter(p => p.name);
         } else {
           extracted.forEach(p => {
             const cleanName = String(p.name || "").trim();
@@ -404,23 +376,14 @@ Regole:
             const ovr = Number(p.ovr || 75);
             const cost = Number(p.cost || 0);
             const existing = s.players.find(e => e.name.toLowerCase() === cleanName.toLowerCase());
-            if (existing) {
-              existing.role = role;
-              existing.ovr = ovr;
-              if (cost > 0) existing.cost = cost;
-            } else {
-              s.players.push({ name: cleanName, role, ovr, cost, tag: "CORE" });
-            }
+            if (existing) { existing.role = role; existing.ovr = ovr; if (cost > 0) existing.cost = cost; }
+            else s.players.push({ name: cleanName, role, ovr, cost, tag: "CORE" });
           });
         }
-
         document.getElementById("squadShotsInput").value = "";
-        saveState();
-        renderSquad();
-        status.textContent = `Fatto (${modelUsed})! Estratti ${extracted.length} giocatori e salvati nello slot corrente.`;
-      } catch (err) {
-        status.textContent = "Errore durante l'importazione: " + err.message;
-      }
+        saveState(); renderSquad();
+        status.textContent = `Fatto (${modelUsed})! Estratti ${extracted.length} giocatori.`;
+      } catch (err) { status.textContent = "Errore durante l'importazione: " + err.message; }
     }
 
     async function analyzeScreenshot() {
@@ -428,57 +391,22 @@ Regole:
       const files = Array.from(document.getElementById("shotInput").files || []);
       if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
       if (!files.length) return alert("Seleziona almeno uno screenshot.");
-
       const status = document.getElementById("aiStatus");
       const s = currentSlot();
       const mode = document.getElementById("mode").value;
       const note = document.getElementById("contextNote").value.trim();
-
       const prompt = mode === "counter"
-        ? `Sei un analista tattico esperto di Online Soccer Manager (OSM).
-Analizza questi ${files.length} screenshot dell'avversario (report tattiche, formazione, rosa).
-La mia rosa attuale: ${JSON.stringify(s.players)}
-Contesto partita: ${note || "non specificato"}.
-
-Dai una risposta COMPLETA (senza tagliare sezioni) con:
-1) Quadro avversario sintetico (punti di forza e punti deboli)
-2) Contromodulo consigliato e stile di gioco
-3) Istruzioni reparti (Attacco / Centrocampo / Difesa)
-4) Slider esatti: Pressing / Stile / Ritmo (0-100) + Marcatura + Fuorigioco + Contrasti
-5) 11 titolari consigliati dalla mia rosa + 3 mosse chiave / cambi.`
-        : `Sei uno specialista di mercato di Online Soccer Manager (OSM).
-Analizza questi ${files.length} screenshot del mercato.
-La mia rosa attuale: ${JSON.stringify(s.players)}
-Budget totale: €${s.budgetTotal}, riserva flipping minima: ${s.flipReservePct}%.
-Contesto: ${note || "non specificato"}.
-
-Risposta COMPLETA con: 1) Affari FLIP 2) Acquisti CORE 3) Cosa evitare per preservare la riserva.`;
-
+        ? `Sei un analista tattico OSM. Analizza ${files.length} screenshot avversario. Rosa: ${JSON.stringify(s.players)}. Contesto: ${note || "n/d"}. Risposta COMPLETA: quadro avversario, contromodulo, istruzioni reparti, slider 0-100 + marcatura/fuorigioco/contrasti, 11 titolari e 3 mosse.`
+        : `Sei uno specialista mercato OSM. Analizza ${files.length} screenshot mercato. Rosa: ${JSON.stringify(s.players)}. Budget: €${s.budgetTotal}, riserva flip: ${s.flipReservePct}%. Contesto: ${note || "n/d"}. Risposta COMPLETA: FLIP, CORE, cosa evitare.`;
       try {
-        const images = [];
         const parts = [{ text: prompt }];
-        for (const f of files) {
-          const b64 = await fileToBase64(f);
-          const mimeType = f.type || "image/png";
-          images.push({ mimeType, data: b64 });
-          parts.push({ inline_data: { mime_type: mimeType, data: b64 } });
-        }
-
-        const contents = buildContentsFromHistory(s, parts);
-        const { text, modelUsed, truncated } = await callGeminiWithFallback(key, state.modelName, contents, {}, status);
-
-        s.chatHistory.push({ role: "user", text: `[Analisi ${mode === "counter" ? "Controtattiche" : "Mercato"} · ${files.length} screenshot] ${note}`, images });
+        for (const f of files) parts.push({ inline_data: { mime_type: f.type || "image/png", data: await fileToBase64(f) } });
+        const { text, modelUsed, truncated } = await callGeminiWithFallback(key, state.modelName, buildContentsFromHistory(s, parts), {}, status);
+        s.chatHistory.push({ role: "user", text: `[Analisi ${mode} · ${files.length} foto] ${note}` });
         s.chatHistory.push({ role: "ai", text, model: modelUsed });
-        if (s.chatHistory.length > 20) s.chatHistory = s.chatHistory.slice(-20);
-
-        saveState();
-        renderChat();
-        status.textContent = truncated
-          ? `Completato con ${modelUsed} (risposta molto lunga: scrivi "continua" in chat per il resto).`
-          : `Analisi completata con ${modelUsed} (${files.length} screenshot). Ora puoi fare domande in chat.`;
-      } catch (err) {
-        status.textContent = "Errore durante l'analisi: " + err.message;
-      }
+        saveState(); renderChat();
+        status.textContent = truncated ? `Troncata da ${modelUsed}: scrivi "continua".` : `Completata con ${modelUsed}.`;
+      } catch (err) { status.textContent = "Errore durante l'analisi: " + err.message; }
     }
 
     async function sendChatMessage() {
@@ -487,44 +415,27 @@ Risposta COMPLETA con: 1) Affari FLIP 2) Acquisti CORE 3) Cosa evitare per prese
       const question = input.value.trim();
       if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
       if (!question) return;
-
       const status = document.getElementById("aiStatus");
       const s = currentSlot();
-      const contextHeader = `Rosa attuale (${s.name}): ${JSON.stringify(s.players)} | Budget: €${s.budgetTotal} (riserva flip ${s.flipReservePct}%).`;
-      const parts = [{ text: `${contextHeader}\n\nDomanda: ${question}` }];
-
+      const parts = [{ text: `Rosa (${s.name}): ${JSON.stringify(s.players)} | Budget: €${s.budgetTotal} (flip ${s.flipReservePct}%).\n\nDomanda: ${question}` }];
       try {
         input.value = "";
-        const contents = buildContentsFromHistory(s, parts);
-        const { text, modelUsed, truncated } = await callGeminiWithFallback(key, state.modelName, contents, {}, status);
-
+        const { text, modelUsed, truncated } = await callGeminiWithFallback(key, state.modelName, buildContentsFromHistory(s, parts), {}, status);
         s.chatHistory.push({ role: "user", text: question });
         s.chatHistory.push({ role: "ai", text, model: modelUsed });
-        if (s.chatHistory.length > 20) s.chatHistory = s.chatHistory.slice(-20);
-
-        saveState();
-        renderChat();
-        status.textContent = truncated
-          ? `Risposta troncata da ${modelUsed}: scrivi "continua".`
-          : `Risposto con ${modelUsed}.`;
-      } catch (err) {
-        status.textContent = "Errore in chat: " + err.message;
-      }
+        saveState(); renderChat();
+        status.textContent = truncated ? `Troncata da ${modelUsed}: scrivi "continua".` : `Risposto con ${modelUsed}.`;
+      } catch (err) { status.textContent = "Errore in chat: " + err.message; }
     }
 
-    function exportJson() {
-      navigator.clipboard?.writeText(JSON.stringify(state, null, 2));
-      alert("Backup JSON copiato negli appunti.");
-    }
+    function exportJson() { navigator.clipboard?.writeText(JSON.stringify(state, null, 2)); alert("Backup JSON copiato negli appunti."); }
     function importJson() {
-      try {
-        state = JSON.parse(document.getElementById("importArea").value);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        renderAll();
-        alert("Backup importato.");
-      } catch { alert("JSON non valido."); }
+      try { state = JSON.parse(document.getElementById("importArea").value); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); alert("Backup importato."); }
+      catch { alert("JSON non valido."); }
     }
 
+    window.addEventListener("error", (ev) => showBootError("Errore JS: " + (ev.message || "sconosciuto")));
+    loadStateSafe();
     renderAll();
   </script>
 </body>
