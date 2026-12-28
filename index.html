@@ -22,7 +22,7 @@
     .row > * { flex:1; min-width:110px; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:0.75rem; background:#21262d; border:1px solid var(--border); margin-right:4px; margin-top:4px; }
     .ok { color:var(--ok); } .warn { color:var(--warn); }
-    pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--border); padding:10px; border-radius:8px; font-size:0.85rem; }
+    pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--border); padding:10px; border-radius:8px; font-size:0.85rem; line-height:1.45; }
     table { width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:8px; }
     th, td { border-bottom:1px solid var(--border); padding:6px 4px; text-align:left; }
     .status { font-size:0.85rem; margin-top:8px; color:var(--muted); }
@@ -46,13 +46,12 @@
   <section id="tab-rose">
     <div class="card">
       <div class="row">
-        <div><label>Budget totale (€)</label><input type="number" id="budgetTotal" onchange="saveState()"></div>
-        <div><label>Riserva flipping (%)</label><input type="number" id="flipReservePct" min="0" max="90" onchange="saveState()"></div>
+        <div><label>Budget totale (€)</label><input type="number" id="budgetTotal" oninput="saveState()"></div>
+        <div><label>Riserva flipping (%)</label><input type="number" id="flipReservePct" min="0" max="90" oninput="saveState()"></div>
       </div>
       <div id="budgetSummary" style="margin-top:8px;"></div>
     </div>
 
-    <!-- NUOVA SEZIONE: IMPORTA ROSA DA SCREENSHOT -->
     <div class="card">
       <strong>Importa Rosa da Screenshot (AI)</strong>
       <label>Seleziona uno o più screenshot della tua rosa su OSM</label>
@@ -104,15 +103,16 @@
     <div class="card">
       <label>Modalità analisi</label>
       <select id="mode">
-        <option value="counter">Controtattiche avversario (formazione / report)</option>
+        <option value="counter">Controtattiche avversario (tattiche, formazione, rosa)</option>
         <option value="market">Mercato: Flipping vs Acquisto definitivo</option>
       </select>
       <label>Contesto extra (casa/fuori, arbitro, obiettivo lega)</label>
       <input id="contextNote" placeholder="Es. Trasferta, arbitro rosso, devo fare cassa per DC">
-      <label>Carica screenshot (iPhone)</label>
-      <input type="file" id="shotInput" accept="image/*">
+      <label>Carica uno o più screenshot (iPhone)</label>
+      <input type="file" id="shotInput" accept="image/*" multiple onchange="updateShotCount()">
+      <div id="shotCount" class="status">Nessun file selezionato.</div>
       <button onclick="analyzeScreenshot()">Analizza con Gemini</button>
-      <pre id="aiOutput">Carica uno screenshot e avvia l'analisi.</pre>
+      <pre id="aiOutput">Carica uno o più screenshot (es. formazione + report tattiche + rosa avversario) e avvia l'analisi.</pre>
     </div>
   </section>
 
@@ -120,9 +120,10 @@
   <section id="tab-settings" style="display:none;">
     <div class="card">
       <label>Gemini API Key (salvata solo su questo dispositivo)</label>
-      <input type="password" id="apiKey" placeholder="AIza..." onchange="saveState()">
-      <label>Modello Gemini</label>
-      <input id="modelName" value="gemini-2.5-flash" onchange="saveState()">
+      <input type="password" id="apiKey" placeholder="AQ. o AIza..." oninput="saveState()">
+      <label>Modello Gemini principale</label>
+      <input id="modelName" value="gemini-3.5-flash" oninput="saveState()">
+      <div class="status">In caso di traffico elevato, l'app prova in automatico anche <code>gemini-3.5-flash</code> e <code>gemini-flash-lite-latest</code>.</div>
       <div class="row">
         <button class="secondary" onclick="createSlot()">+ Nuovo slot rosa</button>
         <button class="secondary" onclick="exportJson()">Export JSON</button>
@@ -135,6 +136,8 @@
 
   <script>
     const STORAGE_KEY = "osm_command_v1";
+    const FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-3.6-flash"];
+
     const defaultSlot = (name) => ({
       name,
       budgetTotal: 25000000,
@@ -144,14 +147,14 @@
 
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
       apiKey: "",
-      modelName: "gemini-2.5-flash",
+      modelName: "gemini-3.5-flash",
       activeSlot: 0,
       slots: [defaultSlot("Slot 1 — Lega Principale"), defaultSlot("Slot 2 — Seconda Rosa")]
     };
 
     function saveState() {
       state.apiKey = document.getElementById("apiKey").value.trim();
-      state.modelName = document.getElementById("modelName").value.trim() || "gemini-2.5-flash";
+      state.modelName = document.getElementById("modelName").value.trim() || "gemini-3.5-flash";
       const s = currentSlot();
       s.budgetTotal = Number(document.getElementById("budgetTotal").value || 0);
       s.flipReservePct = Number(document.getElementById("flipReservePct").value || 0);
@@ -174,7 +177,7 @@
       document.getElementById("budgetTotal").value = s.budgetTotal;
       document.getElementById("flipReservePct").value = s.flipReservePct;
       document.getElementById("apiKey").value = state.apiKey || "";
-      document.getElementById("modelName").value = state.modelName || "gemini-2.5-flash";
+      document.getElementById("modelName").value = state.modelName || "gemini-3.5-flash";
       renderBudget();
       renderSquad();
     }
@@ -196,6 +199,13 @@
         `<span class="pill ok">Riserva Flipping: €${Math.round(flipFloor).toLocaleString()}</span>` +
         `<span class="pill">Max Upgrade: €${Math.round(upgradeCap).toLocaleString()}</span>` +
         `<span class="pill">Giocatori: ${s.players.length}</span>`;
+    }
+
+    function updateShotCount() {
+      const files = document.getElementById("shotInput").files || [];
+      document.getElementById("shotCount").textContent = files.length
+        ? `${files.length} screenshot selezionat${files.length === 1 ? "o" : "i"}.`
+        : "Nessun file selezionato.";
     }
 
     function addPlayer() {
@@ -254,6 +264,28 @@
       });
     }
 
+    async function callGeminiWithFallback(key, preferredModel, bodyObj, statusEl) {
+      const models = [preferredModel, ...FALLBACK_MODELS.filter(m => m !== preferredModel)];
+      let lastError = "";
+      for (const m of models) {
+        if (statusEl) statusEl.textContent = `Analisi in corso con ${m}...`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyObj)
+        });
+        const data = await resp.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return { text, modelUsed: m };
+        lastError = data?.error?.message || `HTTP ${resp.status}`;
+        if (![429, 500, 503].includes(resp.status) && !/overload|traffic|quota|unavailable/i.test(lastError)) {
+          throw new Error(lastError);
+        }
+      }
+      throw new Error("Tutti i modelli sono temporaneamente occupati. Ultimo errore: " + lastError);
+    }
+
     async function importSquadFromScreenshots() {
       const key = document.getElementById("apiKey").value.trim();
       const files = Array.from(document.getElementById("squadShotsInput").files || []);
@@ -262,8 +294,6 @@
 
       if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
       if (!files.length) return alert("Seleziona almeno uno screenshot della tua rosa.");
-
-      status.textContent = `Analisi di ${files.length} screenshot in corso...`;
 
       try {
         const parts = [{
@@ -283,19 +313,12 @@ Regole:
           parts.push({ inline_data: { mime_type: f.type || "image/png", data: b64 } });
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelName)}:generateContent`;
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
-
-        const data = await resp.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        if (!rawText) throw new Error(data?.error?.message || "Nessuna risposta valida da Gemini.");
+        const { text: rawText, modelUsed } = await callGeminiWithFallback(
+          key,
+          state.modelName,
+          { contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } },
+          status
+        );
 
         const extracted = JSON.parse(rawText.replace(/```json|```/g, "").trim());
         if (!Array.isArray(extracted)) throw new Error("Il formato restituito non è un elenco JSON.");
@@ -330,7 +353,7 @@ Regole:
         document.getElementById("squadShotsInput").value = "";
         saveState();
         renderSquad();
-        status.textContent = `Fatto! Estratti ${extracted.length} giocatori e salvati nello slot corrente.`;
+        status.textContent = `Fatto (${modelUsed})! Estratti ${extracted.length} giocatori e salvati nello slot corrente.`;
       } catch (err) {
         status.textContent = "Errore durante l'importazione: " + err.message;
       }
@@ -338,34 +361,56 @@ Regole:
 
     async function analyzeScreenshot() {
       const key = document.getElementById("apiKey").value.trim();
-      const file = document.getElementById("shotInput").files[0];
+      const files = Array.from(document.getElementById("shotInput").files || []);
       if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
-      if (!file) return alert("Seleziona uno screenshot.");
+      if (!files.length) return alert("Seleziona almeno uno screenshot.");
 
       const out = document.getElementById("aiOutput");
-      out.textContent = "Analisi in corso...";
-
       const s = currentSlot();
       const mode = document.getElementById("mode").value;
       const note = document.getElementById("contextNote").value.trim();
-      const prompt = mode === "counter"
-        ? `Sei un analista tattico OSM. Analizza lo screenshot avversario e la mia rosa (${JSON.stringify(s.players)}). Contesto: ${note}. Dammi: modulo consigliato, Pressing/Stile/Ritmo, marcatura, fuorigioco, piano in 3 punti.`
-        : `Sei uno specialista di mercato OSM. Analizza lo screenshot mercato e la mia rosa (${JSON.stringify(s.players)}). Budget: ${s.budgetTotal}, riserva flipping: ${s.flipReservePct}%. Contesto: ${note}. Separa: 1) Affari FLIP (cassa) 2) Acquisti CORE (definitivi) 3) Cosa evitare per preservare la riserva.`;
 
-      const b64 = await fileToBase64(file);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelName)}:generateContent`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          contents: [{ parts: [
-            { text: prompt },
-            { inline_data: { mime_type: file.type || "image/png", data: b64 } }
-          ]}]
-        })
-      });
-      const data = await resp.json();
-      out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data, null, 2);
+      const prompt = mode === "counter"
+        ? `Sei un analista tattico esperto di Online Soccer Manager (OSM).
+Ti sto allegando ${files.length} screenshot dell'avversario (possono includere: report dell'analista dati/tattiche, formazione in campo, rosa e valori dei giocatori).
+La mia rosa attuale: ${JSON.stringify(s.players)}
+Contesto partita: ${note || "non specificato"}.
+
+Incrocia tutte le informazioni visibili negli screenshot (modulo avversario, stile di gioco, marcatura, fuorigioco, contrasti, forza media dei reparti e giocatori chiave) con la mia rosa.
+Restituisci una risposta chiara e schematica con:
+1) Quadro avversario sintetico (punti di forza e punti deboli)
+2) Contromodulo consigliato e stile di gioco
+3) Istruzioni reparti (Attacco / Centrocampo / Difesa)
+4) Slider esatti: Pressing / Stile / Ritmo (valori 0-100) + Marcatura + Fuorigioco + Contrasti
+5) 3 mosse chiave per batterlo o contenerlo.`
+        : `Sei uno specialista di mercato di Online Soccer Manager (OSM).
+Ti sto allegando ${files.length} screenshot del mercato.
+La mia rosa attuale: ${JSON.stringify(s.players)}
+Budget totale: €${s.budgetTotal}, riserva flipping minima: ${s.flipReservePct}%.
+Contesto: ${note || "non specificato"}.
+
+Separa chiaramente:
+1) Affari FLIP (per fare cassa rapida senza bloccare slot)
+2) Acquisti CORE (definitivi per migliorare davvero la rosa)
+3) Cosa evitare per preservare la riserva di flipping.`;
+
+      try {
+        const parts = [{ text: prompt }];
+        for (const f of files) {
+          const b64 = await fileToBase64(f);
+          parts.push({ inline_data: { mime_type: f.type || "image/png", data: b64 } });
+        }
+
+        const { text, modelUsed } = await callGeminiWithFallback(
+          key,
+          state.modelName,
+          { contents: [{ parts }] },
+          out
+        );
+        out.textContent = `[Modello: ${modelUsed} · ${files.length} screenshot analizzati]\n\n${text}`;
+      } catch (err) {
+        out.textContent = "Errore durante l'analisi: " + err.message;
+      }
     }
 
     function exportJson() {
