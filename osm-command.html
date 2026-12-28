@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSM Command — Multi-Rosa & AI</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --ok:#3fb950; --warn:#d29922; --border:#30363d; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:14px; padding-bottom:64px; }
+    h1 { font-size:1.25rem; margin:0 0 12px; }
+    .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
+    .tab { background:var(--card); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:10px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; }
+    label { display:block; font-size:0.8rem; color:var(--muted); margin-top:8px; margin-bottom:4px; }
+    input, select, textarea { width:100%; background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px; font-size:0.95rem; }
+    button { background:var(--accent); color:#fff; border:0; border-radius:9px; padding:10px 12px; font-weight:600; cursor:pointer; margin-top:8px; }
+    button.secondary { background:#21262d; border:1px solid var(--border); }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .row > * { flex:1; min-width:110px; }
+    .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:0.75rem; background:#21262d; border:1px solid var(--border); }
+    .ok { color:var(--ok); } .warn { color:var(--warn); }
+    pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--border); padding:10px; border-radius:8px; font-size:0.85rem; }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:8px; }
+    th, td { border-bottom:1px solid var(--border); padding:6px 4px; text-align:left; }
+  </style>
+</head>
+<body>
+  <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+    <h1>OSM Command</h1>
+    <div style="flex:0 0 auto;">
+      <select id="slotSelect" onchange="switchSlot()"></select>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('rose', this)">Rose & Budget</button>
+    <button class="tab" onclick="showTab('vision', this)">Screenshot AI</button>
+    <button class="tab" onclick="showTab('settings', this)">API & Slot</button>
+  </div>
+
+  <!-- TAB ROSE & BUDGET -->
+  <section id="tab-rose">
+    <div class="card">
+      <div class="row">
+        <div><label>Budget totale (€/M)</label><input type="number" id="budgetTotal" onchange="saveState()"></div>
+        <div><label>Riserva flipping (%)</label><input type="number" id="flipReservePct" min="0" max="90" onchange="saveState()"></div>
+      </div>
+      <div id="budgetSummary" style="margin-top:10px; font-size:0.9rem;"></div>
+    </div>
+
+    <div class="card">
+      <strong>Aggiungi / Aggiorna Giocatore</strong>
+      <div class="row">
+        <div><label>Nome</label><input id="pName" placeholder="Es. Nico Paz"></div>
+        <div><label>Ruolo</label>
+          <select id="pRole"><option>POR</option><option>DIF</option><option>CEN</option><option>ATT</option></select>
+        </div>
+        <div><label>OVR</label><input type="number" id="pOvr" min="50" max="130" value="84"></div>
+      </div>
+      <div class="row">
+        <div><label>Costo acquisto</label><input type="number" id="pCost" value="8000000"></div>
+        <div><label>Target flip / Stato</label>
+          <select id="pTag"><option value="FLIP">FLIP (cassa)</option><option value="CORE">CORE (definitivo)</option></select>
+        </div>
+      </div>
+      <button onclick="addPlayer()">Salva in rosa</button>
+
+      <table>
+        <thead><tr><th>Giocatore</th><th>Ruolo</th><th>OVR</th><th>Tag</th><th></th></tr></thead>
+        <tbody id="squadBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB SCREENSHOT AI -->
+  <section id="tab-vision" style="display:none;">
+    <div class="card">
+      <label>Modalità analisi</label>
+      <select id="mode">
+        <option value="counter">Controtattiche avversario (formazione / report)</option>
+        <option value="market">Mercato: Flipping vs Acquisto definitivo</option>
+      </select>
+      <label>Contesto extra (casa/fuori, arbitro, obiettivo lega)</label>
+      <input id="contextNote" placeholder="Es. Trasferta, arbitro rosso, devo fare cassa per DC">
+      <label>Carica screenshot (iPhone)</label>
+      <input type="file" id="shotInput" accept="image/*">
+      <button onclick="analyzeScreenshot()">Analizza con Gemini</button>
+      <pre id="aiOutput">Carica uno screenshot e avvia l'analisi.</pre>
+    </div>
+  </section>
+
+  <!-- TAB SETTINGS -->
+  <section id="tab-settings" style="display:none;">
+    <div class="card">
+      <label>Gemini API Key (salvata solo su questo dispositivo)</label>
+      <input type="password" id="apiKey" placeholder="AIza..." onchange="saveState()">
+      <label>Modello Gemini</label>
+      <input id="modelName" value="gemini-3.8-flash" onchange="saveState()">
+      <div class="row">
+        <button class="secondary" onclick="createSlot()">+ Nuovo slot rosa</button>
+        <button class="secondary" onclick="exportJson()">Export JSON</button>
+      </div>
+      <label>Import JSON</label>
+      <textarea id="importArea" rows="3" placeholder="Incolla backup JSON..."></textarea>
+      <button class="secondary" onclick="importJson()">Importa</button>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = "osm_command_v1";
+    const defaultSlot = (name) => ({
+      name,
+      budgetTotal: 25000000,
+      flipReservePct: 35,
+      players: []
+    });
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      apiKey: "",
+      modelName: "gemini-3.8-flash",
+      activeSlot: 0,
+      slots: [defaultSlot("Slot 1 — Lega Principale"), defaultSlot("Slot 2 — Seconda Rosa")]
+    };
+
+    function saveState() {
+      state.apiKey = document.getElementById("apiKey").value.trim();
+      state.modelName = document.getElementById("modelName").value.trim() || "gemini-3.8-flash";
+      const s = currentSlot();
+      s.budgetTotal = Number(document.getElementById("budgetTotal").value || 0);
+      s.flipReservePct = Number(document.getElementById("flipReservePct").value || 0);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderBudget();
+    }
+
+    function currentSlot() { return state.slots[state.activeSlot]; }
+
+    function showTab(id, btn) {
+      ["rose","vision","settings"].forEach(t => document.getElementById("tab-"+t).style.display = t===id ? "block" : "none");
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function renderAll() {
+      const sel = document.getElementById("slotSelect");
+      sel.innerHTML = state.slots.map((s,i) => `<option value="${i}" ${i===state.activeSlot?"selected":""}>${s.name}</option>`).join("");
+      const s = currentSlot();
+      document.getElementById("budgetTotal").value = s.budgetTotal;
+      document.getElementById("flipReservePct").value = s.flipReservePct;
+      document.getElementById("apiKey").value = state.apiKey || "";
+      document.getElementById("modelName").value = state.modelName || "gemini-3.8-flash";
+      renderBudget();
+      renderSquad();
+    }
+
+    function switchSlot() { state.activeSlot = Number(document.getElementById("slotSelect").value); saveState(); renderAll(); }
+    function createSlot() {
+      const name = prompt("Nome nuovo slot rosa:", `Slot ${state.slots.length + 1}`);
+      if (!name) return;
+      state.slots.push(defaultSlot(name));
+      state.activeSlot = state.slots.length - 1;
+      saveState(); renderAll();
+    }
+
+    function renderBudget() {
+      const s = currentSlot();
+      const flipFloor = s.budgetTotal * (s.flipReservePct / 100);
+      const upgradeCap = s.budgetTotal - flipFloor;
+      document.getElementById("budgetSummary").innerHTML =
+        `<span class="pill ok">Riserva Flipping: €${Math.round(flipFloor).toLocaleString()}</span> ` +
+        `<span class="pill">Max Upgrade: €${Math.round(upgradeCap).toLocaleString()}</span>`;
+    }
+
+    function addPlayer() {
+      const name = document.getElementById("pName").value.trim();
+      if (!name) return;
+      currentSlot().players.push({
+        name,
+        role: document.getElementById("pRole").value,
+        ovr: Number(document.getElementById("pOvr").value || 80),
+        cost: Number(document.getElementById("pCost").value || 0),
+        tag: document.getElementById("pTag").value
+      });
+      document.getElementById("pName").value = "";
+      saveState(); renderSquad();
+    }
+
+    function removePlayer(idx) {
+      currentSlot().players.splice(idx, 1);
+      saveState(); renderSquad();
+    }
+
+    function renderSquad() {
+      const body = document.getElementById("squadBody");
+      body.innerHTML = currentSlot().players.map((p,i) => `
+        <tr>
+          <td>${p.name}</td><td>${p.role}</td><td>${p.ovr}</td><td>${p.tag}</td>
+          <td><button class="secondary" style="margin:0;padding:4px 8px;" onclick="removePlayer(${i})">X</button></td>
+        </tr>`).join("");
+    }
+
+    function fileToBase64(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result.split(",")[1]);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function analyzeScreenshot() {
+      const key = document.getElementById("apiKey").value.trim();
+      const file = document.getElementById("shotInput").files[0];
+      if (!key) return alert("Inserisci prima la Gemini API Key in API & Slot.");
+      if (!file) return alert("Seleziona uno screenshot.");
+
+      const out = document.getElementById("aiOutput");
+      out.textContent = "Analisi in corso...";
+
+      const s = currentSlot();
+      const mode = document.getElementById("mode").value;
+      const note = document.getElementById("contextNote").value.trim();
+      const prompt = mode === "counter"
+        ? `Sei un analista tattico OSM. Analizza lo screenshot avversario e la mia rosa (${JSON.stringify(s.players)}). Contesto: ${note}. Dammi: modulo consigliato, Pressing/Stile/Ritmo, marcatura, fuorigioco, piano in 3 punti.`
+        : `Sei uno specialista di mercato OSM. Analizza lo screenshot mercato e la mia rosa (${JSON.stringify(s.players)}). Budget: ${s.budgetTotal}, riserva flipping: ${s.flipReservePct}%. Contesto: ${note}. Separa: 1) Affari FLIP (cassa) 2) Acquisti CORE (definitivi) 3) Cosa evitare per preservare la riserva.`;
+
+      const b64 = await fileToBase64(file);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelName)}:generateContent`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: prompt },
+            { inline_data: { mime_type: file.type || "image/png", data: b64 } }
+          ]}]
+        })
+      });
+      const data = await resp.json();
+      out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data, null, 2);
+    }
+
+    function exportJson() {
+      navigator.clipboard?.writeText(JSON.stringify(state, null, 2));
+      alert("Backup JSON copiato negli appunti.");
+    }
+    function importJson() {
+      try {
+        state = JSON.parse(document.getElementById("importArea").value);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        alert("Backup importato.");
+      } catch { alert("JSON non valido."); }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
